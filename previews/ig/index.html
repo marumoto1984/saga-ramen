@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>一休軒 リール投稿 検証モック</title>
+<style>
+  :root{
+    --ig-blue:#a8c7ff;
+    --ig-grey:#a8a8a8;
+    --sheet:#1c1c1e;
+    --bg:#000;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-font-smoothing:antialiased;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+    background:#2a2a2e;
+    display:flex;flex-direction:column;align-items:center;
+    min-height:100vh;padding:24px 12px 48px;gap:16px;
+  }
+  .controls{
+    display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;
+    color:#eee;font-size:13px;
+  }
+  .controls button{
+    font:inherit;font-size:13px;border:1px solid #555;background:#3a3a3e;color:#eee;
+    padding:7px 14px;border-radius:999px;cursor:pointer;transition:.15s;
+  }
+  .controls button.active{background:#fff;color:#111;border-color:#fff;}
+  .meta{color:#9a9aa0;font-size:12px;}
+
+  /* phone frame */
+  .phone{
+    width:390px;max-width:100%;height:844px;max-height:88vh;
+    background:var(--bg);border-radius:44px;overflow:hidden;position:relative;
+    box-shadow:0 24px 70px rgba(0,0,0,.55);border:1px solid #2c2c2e;
+    display:flex;flex-direction:column;
+  }
+  /* status bar */
+  .statusbar{
+    height:50px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 28px;color:#fff;font-size:16px;font-weight:600;flex-shrink:0;
+    padding-top:8px;
+  }
+  .statusbar .time{display:flex;align-items:center;gap:6px;letter-spacing:.5px;}
+  .statusbar .right{display:flex;align-items:center;gap:7px;}
+  .statusbar svg{display:block;}
+
+  /* video area */
+  .video{
+    flex-shrink:0;background:#000;display:flex;align-items:center;justify-content:center;
+    padding:6px 0 10px;position:relative;
+  }
+  .video .frame{
+    width:268px;height:300px;border-radius:14px;position:relative;overflow:hidden;
+    background:linear-gradient(160deg,#5a4631,#2c2115);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .bowl{font-size:62px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.5));}
+  .video .label{
+    position:absolute;bottom:12px;left:0;right:0;text-align:center;
+    color:rgba(255,255,255,.62);font-size:11px;letter-spacing:.3px;
+  }
+  .video .spk{
+    position:absolute;right:14px;bottom:14px;width:30px;height:30px;border-radius:50%;
+    background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;
+  }
+
+  /* sheet */
+  .sheet{
+    flex:1;background:var(--sheet);border-radius:14px 14px 0 0;margin-top:-4px;
+    display:flex;flex-direction:column;overflow:hidden;position:relative;
+  }
+  .handle{width:38px;height:5px;background:#48484a;border-radius:3px;margin:9px auto 4px;flex-shrink:0;}
+  .scroll{overflow-y:auto;flex:1;padding:6px 18px 90px;}
+  .scroll::-webkit-scrollbar{width:0;}
+
+  .acct{display:flex;align-items:center;gap:11px;padding:8px 0 12px;}
+  .avatar{
+    width:42px;height:42px;border-radius:50%;flex-shrink:0;
+    background:conic-gradient(from 220deg,#e8412e,#f2b705,#e8412e);
+    display:flex;align-items:center;justify-content:center;font-size:22px;
+    box-shadow:inset 0 0 0 2px #1c1c1e, inset 0 0 0 3px #444;
+  }
+  .acct .name{color:#fff;font-weight:700;font-size:15px;line-height:1.2;}
+  .acct .music{color:var(--ig-grey);font-size:12.5px;display:flex;align-items:center;gap:5px;margin-top:3px;}
+
+  .caption{color:#fff;font-size:15px;line-height:1.62;white-space:pre-wrap;word-break:break-word;}
+  .caption .title{font-weight:700;}
+  .caption a,.caption .link{color:var(--ig-blue);text-decoration:none;}
+  .caption .sep{color:#6a6a6e;}
+  .more{color:var(--ig-grey);cursor:pointer;}
+  .collapsed .afterfold{display:none;}
+  .collapsed .more{display:inline;}
+  .expanded .more{display:none;}
+
+  /* comment bar */
+  .commentbar{
+    position:absolute;left:0;right:0;bottom:0;height:74px;background:var(--sheet);
+    border-top:1px solid #2e2e30;display:flex;align-items:center;gap:11px;padding:0 16px 14px;
+    padding-top:6px;
+  }
+  .commentbar .me{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#555,#333);flex-shrink:0;}
+  .commentbar .input{
+    flex:1;color:#8c8c90;font-size:14px;background:transparent;
+  }
+  .commentbar .icons{display:flex;gap:14px;color:#cfcfd2;}
+  .commentbar .icons svg{display:block;}
+</style>
+</head>
+<body>
+
+  <div class="controls">
+    <span class="meta">表示：</span>
+    <button id="btnCollapsed" onclick="setView('collapsed')">フィード（折りたたみ）</button>
+    <button id="btnExpanded" class="active" onclick="setView('expanded')">全文展開</button>
+  </div>
+
+  <div class="phone">
+    <!-- status bar -->
+    <div class="statusbar">
+      <div class="time">8:44
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M2 16 22 4l-7 16-2-7z"/></svg>
+      </div>
+      <div class="right">
+        <svg width="18" height="12" viewBox="0 0 18 12" fill="#fff"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="4" width="3" height="8" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+        <svg width="17" height="13" viewBox="0 0 17 13" fill="#fff"><path d="M8.5 2.4c2.6 0 5 1 6.8 2.7l1.3-1.4C14.5 1.5 11.6.3 8.5.3S2.5 1.5.4 3.7l1.3 1.4C3.5 3.4 5.9 2.4 8.5 2.4zM8.5 6.1c1.5 0 3 .6 4.1 1.7l1.3-1.4C12.5 5 10.6 4.2 8.5 4.2S4.5 5 3.1 6.4l1.3 1.4C5.5 6.7 7 6.1 8.5 6.1zM8.5 9.8 11 12l-2.5-2.2z"/><circle cx="8.5" cy="10.4" r="1.7"/></svg>
+        <svg width="26" height="13" viewBox="0 0 26 13"><rect x="0.5" y="0.5" width="22" height="12" rx="3.5" fill="none" stroke="#fff" stroke-opacity="0.5"/><rect x="2" y="2" width="14" height="9" rx="2" fill="#fff"/><rect x="24" y="4" width="2" height="5" rx="1" fill="#fff" fill-opacity="0.5"/></svg>
+      </div>
+    </div>
+
+    <!-- video -->
+    <div class="video">
+      <div class="frame">
+        <div class="bowl">🍜</div>
+        <div class="label">リール映像（実際の動画がここに入ります）</div>
+      </div>
+      <div class="spk">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zm-2.5-9v2.06A7 7 0 0 1 14 21v2.06A9 9 0 0 0 14 3z"/></svg>
+      </div>
+    </div>
+
+    <!-- sheet -->
+    <div class="sheet">
+      <div class="handle"></div>
+      <div class="scroll">
+        <div class="acct">
+          <div class="avatar">🍜</div>
+          <div>
+            <div class="name">saga_ramen_project</div>
+            <div class="music">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="#a8a8a8"><path d="M9 17V5l10-2v12"/><circle cx="6" cy="17" r="3" fill="#a8a8a8"/><circle cx="16" cy="15" r="3" fill="#a8a8a8"/></svg>
+              ・オリジナル音源・SAGAラーメンプロジェクト
+            </div>
+          </div>
+        </div>
+
+        <div id="caption" class="caption expanded"><span class="title">【一休軒 呉服元町店 / 佐賀市】</span>
+
+生卵を落として、とろりと絡める🍜<span class="more">… 続きを読む</span><span class="afterfold">
+これが、受け継がれてきた佐賀ラーメン。
+
+しっかり、でも優しい豚骨スープ。
+薄切りの塩チャーシューに、佐賀のりとねぎ。
+通の食べ方は "やわ麺＋ご飯"。
+初めてなら、生卵がのった特製ラーメンを。
+
+迷ったらこれ👇
+✔️ 特製ラーメン 1,200円（生卵が主役）
+✔️ ラーメン 800円
+✔️ 白ごま担々麺 980円（常連の一杯）
+食券制／佐賀のりが効く
+（※すべて税込み）
+
+一休軒 呉服元町店
+📍 佐賀県佐賀市呉服元町1-8（JR佐賀駅から徒歩約10分）
+☎ 0952-27-2180
+⏱ 火〜金 11:00〜14:30／土日祝 11:00〜16:00
+月曜定休（スープ売り切れ次第終了）
+<span class="link">@sagaramen.ikkyuken</span>
+<span class="sep">====================</span>
+SAGAラーメンプロジェクトでは、佐賀県の飲食産業ブランド化プロジェクト第1弾として、佐賀のラーメンのブランディングに取り組んでいます🍜
+👉 詳しくは公式サイトをチェック <span class="link">https://saga-ramen.jp</span>
+プロフィールのURLからどうぞ🔍
+<span class="sep">====================</span>
+<span class="link">#SAGAラーメン</span> <span class="link">#佐賀ラーメン</span> <span class="link">#一休軒</span> <span class="link">#豚骨ラーメン</span> <span class="link">#佐賀市グルメ</span> <span class="link">#saga</span> <span class="link">#佐賀</span></span></div>
+      </div>
+
+      <!-- comment bar -->
+      <div class="commentbar">
+        <div class="me"></div>
+        <div class="input">saga_ramen_projectへのコメントを…</div>
+        <div class="icons">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#cfcfd2" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.8" fill="#cfcfd2" stroke="none"/><path d="M21 16l-5-5L5 21"/></svg>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#cfcfd2" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="3"/><text x="12" y="15.5" font-size="7" fill="#cfcfd2" stroke="none" text-anchor="middle" font-weight="700">GIF</text></svg>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#cfcfd2" stroke-width="2"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13"/><path d="M12 8C12 5 10 3 8 4s-1 4 4 4zM12 8c0-3 2-5 4-4s1 4-4 4z"/></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+function setView(mode){
+  const cap=document.getElementById('caption');
+  cap.classList.remove('collapsed','expanded');
+  cap.classList.add(mode);
+  document.getElementById('btnCollapsed').classList.toggle('active',mode==='collapsed');
+  document.getElementById('btnExpanded').classList.toggle('active',mode==='expanded');
+  document.querySelector('.scroll').scrollTop=0;
+}
+// tapping the caption "… 続きを読む" expands, like IG
+document.querySelector('.more').addEventListener('click',()=>setView('expanded'));
+</script>
+</body>
+</html>
